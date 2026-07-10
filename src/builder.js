@@ -150,6 +150,25 @@ function buildCode(v) {
   return `{{< ${v.variant}${attrs.length ? ' ' + attrs.join(' ') : ''} >}}`;
 }
 
+const IRC_TAG = {
+  artikel: 'Artikel', blog: 'Blog', video: 'Video', podcast: 'Podcast', paper: 'Paper',
+  mastodon: 'Mastodon', x: 'X', bluesky: 'Bluesky', reddit: 'Reddit', wikipedia: 'Wikipedia',
+  substack: 'Substack', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook'
+};
+
+// Einzeiler zum Teilen (IRC/Chat): [Typ] Titel — Autor, Datum + URL.
+// Bewusst nur diese fünf Eckdaten; via/doi/paywall/abgerufen bleiben außen vor.
+function buildOneLiner(v) {
+  let head = (v.typ && IRC_TAG[v.typ]) ? `[${IRC_TAG[v.typ]}] ` : '';
+  head += (v.titel || '').trim() || '(ohne Titel)';
+  const meta = [];
+  if (v.autor) meta.push(v.autor);
+  if (v.datum) meta.push(isISO(v.datum) ? fmtDate(v.datum) : v.datum);
+  let s = head + (meta.length ? ' — ' + meta.join(', ') : '');
+  if (v.url) s += ' ' + v.url;
+  return s;
+}
+
 function warnings(v) {
   const w = [];
   if (!v.url || !v.titel) w.push('url und titel sind Pflichtfelder — der Shortcode bricht den Build sonst ab.');
@@ -166,6 +185,7 @@ function update() {
   const v = readForm();
   document.getElementById('surface').innerHTML = renderPreview(v);
   document.getElementById('code').value = buildCode(v);
+  document.getElementById('oneliner').value = buildOneLiner(v);
   document.getElementById('warn').textContent = warnings(v);
   document.querySelectorAll('.field[data-req]').forEach(fld => {
     const inp = fld.querySelector('input');
@@ -245,21 +265,20 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   f.elements['url'].focus();
 });
 
-document.getElementById('copyBtn').addEventListener('click', async () => {
-  const ta = document.getElementById('code');
-  const btn = document.getElementById('copyBtn');
-  try {
-    await navigator.clipboard.writeText(ta.value);
-  } catch (e) {
-    ta.focus(); ta.select();
-    try { document.execCommand('copy'); } catch (e2) {}
-  }
-  btn.textContent = 'Kopiert!'; btn.classList.add('copied');
-  setTimeout(() => { btn.textContent = 'Kopieren'; btn.classList.remove('copied'); }, 1500);
-});
-
-// Textarea bei Klick komplett markieren (manuelles Kopieren)
-document.getElementById('code').addEventListener('focus', e => e.target.select());
+function wireCopy(btnId, taId) {
+  const btn = document.getElementById(btnId);
+  const ta = document.getElementById(taId);
+  btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(ta.value); }
+    catch (e) { ta.focus(); ta.select(); try { document.execCommand('copy'); } catch (e2) {} }
+    const label = btn.textContent;
+    btn.textContent = 'Kopiert!'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = label; btn.classList.remove('copied'); }, 1500);
+  });
+  ta.addEventListener('focus', e => e.target.select()); // Klick markiert alles
+}
+wireCopy('copyBtn', 'code');
+wireCopy('copyOne', 'oneliner');
 
 // Von citefox übergebene Extraktion anwenden (nur befüllte Felder), sonst wie
 // gehabt starten. Läuft die Datei außerhalb der Extension (kein browser.*),
