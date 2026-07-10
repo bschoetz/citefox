@@ -87,7 +87,7 @@
   .pv-context { font-size: 11px; color: #999; margin: 14px 0 4px; text-transform: uppercase; letter-spacing: 0.05em; }
 
   /* Code */
-  textarea#code, textarea#oneliner {
+  textarea#code, textarea#oneliner, textarea#markdown {
     width: 100%;
     min-height: 120px;
     padding: 11px;
@@ -103,6 +103,7 @@
     word-break: break-all;
   }
   textarea#oneliner { min-height: 56px; }
+  textarea#markdown { min-height: 96px; }
   .card-divider { border: 0; border-top: 1px solid #e2e2e0; margin: 20px 0 14px; }
   .btn {
     margin-top: 10px;
@@ -329,6 +330,13 @@
       <textarea id="oneliner" readonly spellcheck="false"></textarea>
       <button type="button" class="btn" id="copyOne">Kopieren</button>
       <div style="font-size:11.5px;color:#888;margin-top:6px">Einzeiler: [Typ] Titel — Autor, Datum + URL — für IRC &amp; Chat.</div>
+
+      <hr class="card-divider">
+
+      <h2>Als Markdown</h2>
+      <textarea id="markdown" readonly spellcheck="false"></textarea>
+      <button type="button" class="btn" id="copyMd">Kopieren</button>
+      <div style="font-size:11.5px;color:#888;margin-top:6px">Blockquote mit verlinktem Titel — für GitHub, Foren, Notizen.</div>
     </section>
   </div>
 

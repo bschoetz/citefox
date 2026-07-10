@@ -169,6 +169,33 @@ function buildOneLiner(v) {
   return s;
 }
 
+// Markdown-Sonderzeichen im Klartext entschärfen (fremde Titel!).
+function mdEsc(s) {
+  return String(s).replace(/([\\`*_\[\]<>])/g, '\\$1');
+}
+
+// Mehrzeilige Markdown-Referenz: Blockquote mit fett verlinktem Titel,
+// Typ als Inline-Code-Badge, darunter die Meta-Zeile (DOI verlinkt).
+// URL-Ziel in <…>, damit Klammern/Leerzeichen die Linksyntax nicht brechen.
+function buildMarkdown(v) {
+  const titel = mdEsc((v.titel || '').trim() || '(ohne Titel)');
+  const head = (v.url ? `[${titel}](<${v.url}>)` : titel);
+  let line1 = `**${head}**`;
+  if (v.typ && IRC_TAG[v.typ]) line1 += ` \`${IRC_TAG[v.typ]}\``;
+
+  const meta = [];
+  if (v.autor) meta.push(mdEsc(v.autor));
+  if (v.via) meta.push(mdEsc(v.via));
+  if (v.datum) meta.push(isISO(v.datum) ? fmtDate(v.datum) : mdEsc(v.datum));
+  if (v.doi) meta.push(`[doi:${mdEsc(v.doi)}](<https://doi.org/${v.doi}>)`);
+  if (v.paywall) meta.push('hinter Paywall');
+  if (v.abgerufen) meta.push(`abgerufen ${isISO(v.abgerufen) ? fmtDate(v.abgerufen) : mdEsc(v.abgerufen)}`);
+
+  let md = `> ${line1}`;
+  if (meta.length) md += `\n>\n> ${meta.join(' · ')}`;
+  return md;
+}
+
 function warnings(v) {
   const w = [];
   if (!v.url || !v.titel) w.push('url und titel sind Pflichtfelder — der Shortcode bricht den Build sonst ab.');
@@ -186,6 +213,7 @@ function update() {
   document.getElementById('surface').innerHTML = renderPreview(v);
   document.getElementById('code').value = buildCode(v);
   document.getElementById('oneliner').value = buildOneLiner(v);
+  document.getElementById('markdown').value = buildMarkdown(v);
   document.getElementById('warn').textContent = warnings(v);
   document.querySelectorAll('.field[data-req]').forEach(fld => {
     const inp = fld.querySelector('input');
@@ -279,6 +307,7 @@ function wireCopy(btnId, taId) {
 }
 wireCopy('copyBtn', 'code');
 wireCopy('copyOne', 'oneliner');
+wireCopy('copyMd', 'markdown');
 
 // Von citefox übergebene Extraktion anwenden (nur befüllte Felder), sonst wie
 // gehabt starten. Läuft die Datei außerhalb der Extension (kein browser.*),
