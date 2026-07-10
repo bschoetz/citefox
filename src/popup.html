@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --acc: #FF2D6F; --accd: #D91A56; }
+  * { box-sizing: border-box; }
+  body {
+    width: 300px; margin: 0; padding: 14px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 14px; color: #1a1a1a; background: #fff;
+  }
+  h1 { font-size: 15px; margin: 0 0 2px; display: flex; align-items: center; gap: 7px; }
+  h1 .dot { color: var(--acc); }
+  .sub { font-size: 11.5px; color: #777; margin: 0 0 14px; }
+  button {
+    width: 100%; padding: 9px 12px; margin-bottom: 8px;
+    font: inherit; font-weight: 600; text-align: left;
+    border: 1px solid #1a1a1a; border-radius: 6px;
+    background: #1a1a1a; color: #fff; cursor: pointer;
+  }
+  button:hover { background: #333; }
+  button:disabled { opacity: 0.55; cursor: default; }
+  button.ghost { background: #fff; color: #333; border-color: #c4c4c0; font-weight: 500; }
+  button.ghost:hover { background: #f2f2f0; color: #000; }
+  .or { display: flex; align-items: center; gap: 8px; margin: 12px 0 8px; color: #aaa; font-size: 11px; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: #e2e2e0; }
+  .url-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .url-row input {
+    flex: 1; min-width: 0; padding: 8px 9px; font: inherit; font-size: 13px;
+    border: 1px solid #c4c4c0; border-radius: 6px;
+  }
+  .url-row button { width: auto; margin: 0; padding: 8px 12px; }
+  .status { font-size: 12px; margin-top: 6px; min-height: 16px; }
+  .status.err { color: var(--accd); }
+  .status.busy { color: #777; }
+</style>
+</head>
+<body>
+  <h1>cite<span class="dot">·</span>fox</h1>
+  <p class="sub">Metadaten einer Seite auslesen und als Shortcode aufbereiten.</p>
+
+  <button id="btnTab">Diese Seite auslesen &amp; zitieren</button>
+
+  <div class="or">oder</div>
+
+  <div class="url-row">
+    <input id="urlInput" type="text" placeholder="https://… einfügen" autocomplete="off">
+    <button id="btnUrl">Los</button>
+  </div>
+
+  <button id="btnBlank" class="ghost">Builder leer öffnen</button>
+
+  <div id="status" class="status"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

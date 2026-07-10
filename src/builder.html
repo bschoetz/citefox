@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Citation-Builder · bedarfsfokus</title>
+<style>
+  /* ── Tool-Chrome (bewusst neutral, kein Hausstil) ─────────────────── */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #1a1a1a;
+    background: #ececea;
+    line-height: 1.45;
+  }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .sub { font-size: 13px; color: #666; margin: 0 0 20px; }
+  .app {
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.15fr) minmax(280px, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .app { grid-template-columns: 1fr; } }
+
+  section {
+    background: #fff;
+    border: 1px solid #d5d5d2;
+    border-radius: 8px;
+    padding: 16px;
+  }
+  section > h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #888;
+    margin: 0 0 14px;
+    font-weight: 600;
+  }
+
+  /* Formular */
+  .field { margin-bottom: 13px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .field label .req { color: #c0264c; }
+  .field input[type="text"], .field input[type="url"], .field select {
+    width: 100%;
+    padding: 7px 9px;
+    font-size: 14px;
+    font-family: inherit;
+    border: 1px solid #c4c4c0;
+    border-radius: 5px;
+    background: #fff;
+  }
+  .field input:focus, .field select:focus { outline: 2px solid #6aa0ff; outline-offset: -1px; border-color: #6aa0ff; }
+  .field .hint { font-size: 11.5px; color: #888; margin-top: 3px; }
+
+  /* Datumsfeld: Textfeld (Freitext bleibt möglich) + Kalender-Button */
+  .date-row { display: flex; gap: 6px; align-items: stretch; position: relative; }
+  .date-row input[type="text"] { flex: 1; min-width: 0; }
+  .dp-btn {
+    flex: 0 0 auto; padding: 0 11px;
+    border: 1px solid #c4c4c0; border-radius: 5px; background: #fff;
+    color: #555; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .dp-btn:hover { background: #f2f2f0; color: #1a1a1a; }
+  .dp-btn svg { display: block; }
+  /* Bleibt gerendert (nicht display:none) — sonst wirft showPicker(). Winzig
+     und transparent unter dem Button verankert, damit der Picker dort aufgeht. */
+  .dp-native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; padding: 0; margin: 0; border: 0; opacity: 0; pointer-events: none; }
+  .field.invalid input { border-color: #e0768c; background: #fff6f8; }
+
+  .variant, .pw {
+    display: flex; gap: 14px; flex-wrap: wrap;
+    font-size: 14px;
+  }
+  .variant label, .pw label { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; cursor: pointer; }
+  .variant { margin-bottom: 4px; }
+
+  fieldset { border: none; padding: 0; margin: 0 0 14px; }
+  fieldset legend { font-size: 13px; font-weight: 600; padding: 0; margin-bottom: 6px; }
+
+  /* Preview */
+  .pv-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .pv-toolbar label { font-size: 12px; color: #666; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .pv-context { font-size: 11px; color: #999; margin: 14px 0 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* Code */
+  textarea#code {
+    width: 100%;
+    min-height: 120px;
+    padding: 11px;
+    font-family: ui-monospace, "JetBrains Mono", "Cascadia Code", monospace;
+    font-size: 12.5px;
+    line-height: 1.6;
+    border: 1px solid #c4c4c0;
+    border-radius: 5px;
+    background: #fafaf8;
+    color: #1a1a1a;
+    resize: vertical;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .btn {
+    margin-top: 10px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    border: 1px solid #1a1a1a;
+    border-radius: 5px;
+    background: #1a1a1a;
+    color: #fff;
+    cursor: pointer;
+  }
+  .btn:hover { background: #333; }
+  .btn.copied { background: #1a7a3a; border-color: #1a7a3a; }
+  .btn-ghost {
+    margin-top: 0; padding: 5px 11px; font-size: 12px; font-weight: 500;
+    background: #fff; color: #555; border-color: #c4c4c0;
+  }
+  .btn-ghost:hover { background: #f2f2f0; color: #1a1a1a; }
+  .warn {
+    margin-top: 12px;
+    font-size: 12.5px;
+    color: #a3341a;
+    background: #fdf0ea;
+    border: 1px solid #f0c9ba;
+    border-radius: 5px;
+    padding: 8px 10px;
+  }
+  .warn:empty { display: none; }
+
+  /* ── Preview-Surface (spiegelt den Hausstil, eigene Tokens) ───────── */
+  .preview-surface {
+    --bf-bg:#FAFAF7; --bf-fg:#0A0A0A; --bf-fg-2:#2A2A28; --bf-fg-3:#5A5A55; --bf-fg-4:#6E6E68;
+    --bf-accent:#FF2D6F; --bf-accent-deep:#D91A56;
+    --bf-tag-bg:rgba(10,10,10,0.04); --bf-tag-fg:#2A2A28; --bf-tag-border:rgba(10,10,10,0.12);
+    background: var(--bf-bg);
+    color: var(--bf-fg-2);
+    padding: 22px 20px;
+    border-radius: 6px;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+  .preview-surface.dark {
+    --bf-bg:#161618; --bf-fg:#F5F5F0; --bf-fg-2:#E5E5E0; --bf-fg-3:#A5A59E; --bf-fg-4:#8C8C85;
+    --bf-accent:#FF3D7F; --bf-accent-deep:#FF6A9C;
+    --bf-tag-bg:rgba(245,245,240,0.06); --bf-tag-fg:#E5E5E0; --bf-tag-border:rgba(245,245,240,0.18);
+  }
+  .preview-surface a {
+    color: var(--bf-fg); font-weight: 500;
+    text-decoration: underline; text-decoration-color: var(--bf-accent);
+    text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-skip-ink: none;
+  }
+  .preview-surface a:hover { color: var(--bf-accent-deep); }
+  .preview-surface cite { font-style: normal; }
+
+  .preview-surface .bf-cite-meta {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 12px; letter-spacing: 0.05em; color: var(--bf-fg-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .preview-surface .bf-cite-sep { color: var(--bf-accent); font-weight: 600; }
+  .preview-surface .bf-cite-typ { color: var(--bf-fg-2); margin-right: 0.5em; vertical-align: -0.12em; }
+  .preview-surface .bf-cite-typ svg { width: 1em; height: 1em; display: block; }
+  .preview-surface .bf-cite-paywall { color: var(--bf-accent-deep); vertical-align: -3px; }
+  .preview-surface .bf-cite-paywall svg { width: 15px; height: 15px; display: block; }
+  .preview-surface .bf-cite-hint { border-bottom: 1px dotted var(--bf-fg-4); cursor: help; }
+
+  .preview-surface a.bf-cite-domain {
+    display: inline-flex; align-items: center; padding: 2px 7px 3px;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px; font-weight: 400; letter-spacing: 0.02em;
+    background: var(--bf-tag-bg); color: var(--bf-tag-fg);
+    border: 1px solid var(--bf-tag-border); border-radius: 2px;
+    text-transform: lowercase; text-decoration: none; vertical-align: 1px;
+  }
+  .preview-surface a.bf-cite-domain:hover { border-color: var(--bf-accent); color: var(--bf-accent); }
+
+  /* Block-Variante (quelle) */
+  .preview-surface .bf-quelle { margin: 0; }
+  .preview-surface .bf-quelle-eyebrow {
+    margin: 0 0 6px; font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bf-fg-3);
+  }
+  .preview-surface .bf-quelle-titel {
+    margin: 0; font-size: 20px; line-height: 1.35; font-weight: 600;
+    letter-spacing: -0.012em; text-wrap: balance; hyphens: manual;
+  }
+  .preview-surface .bf-quelle-titel cite { font-style: normal; }
+  .preview-surface .bf-quelle-meta { margin: 7px 0 0; line-height: 1.8; }
+  .preview-surface .bf-quelle--icon .bf-quelle-titel { padding-left: 1.5em; text-indent: -1.5em; }
+  .preview-surface .bf-quelle--icon .bf-quelle-meta { padding-left: 30px; }
+
+  /* Inline-Variante (cite) — im Fußnoten-Kontext */
+  .preview-surface .fn {
+    font-size: 16px; line-height: 1.55; color: var(--bf-fg-2);
+    display: grid; grid-template-columns: 28px 1fr; column-gap: 6px;
+  }
+  .preview-surface .fn-num {
+    color: var(--bf-accent-deep); font-weight: 700;
+    font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 14px;
+    font-variant-numeric: tabular-nums; text-align: left;
+  }
+  .preview-surface .fn-body { position: relative; }
+  .preview-surface .bf-cite {
+    display: inline-grid; grid-template-columns: minmax(0, 1fr);
+    align-items: baseline; max-width: 100%;
+  }
+  .preview-surface .bf-cite .bf-cite-br { display: none; }
+  .preview-surface .bf-cite--icon { grid-template-columns: max-content minmax(0, 1fr); column-gap: 0.5em; }
+  .preview-surface .bf-cite--icon .bf-cite-typ { margin-right: 0; position: relative; top: 0.12em; }
+  .preview-surface .bf-cite--icon .bf-cite-meta { grid-column: 2; }
+  .preview-surface .bf-cite-titel { text-wrap: balance; hyphens: manual; }
+  .preview-surface .fn-back { color: var(--bf-accent-deep); text-decoration: none; margin-left: 6px; font-size: 0.9em; }
+  .preview-surface a.bf-cite-doi { font-weight: 500; }
+</style>
+</head>
+<body>
+  <h1>Citation-Builder</h1>
+  <p class="sub">Formular ausfüllen &rarr; Vorschau prüfen &rarr; Shortcode kopieren. Für die <code>cite</code>- / <code>quelle</code>-Bausteine.</p>
+
+  <div class="app">
+    <!-- ── FORM ─────────────────────────────────────────── -->
+    <section>
+      <div class="pv-toolbar">
+        <h2 style="margin:0">Felder</h2>
+        <button type="button" class="btn btn-ghost" id="resetBtn">Leeren</button>
+      </div>
+      <form id="form" autocomplete="off">
+        <fieldset>
+          <legend>Baustein</legend>
+          <div class="variant">
+            <label><input type="radio" name="variant" value="cite" checked> <code>cite</code> — inline / Fußnote</label>
+            <label><input type="radio" name="variant" value="quelle"> <code>quelle</code> — Block</label>
+          </div>
+          <div class="hint">Fußnote &amp; Fließtext &rarr; <code>cite</code>. Header über einem Linklisten-Eintrag &rarr; <code>quelle</code>.</div>
+        </fieldset>
+
+        <div class="field" data-req>
+          <label>url <span class="req">*</span></label>
+          <input type="text" name="url" placeholder="https://…">
+          <div class="hint">Die Domain-Pill wird hieraus automatisch abgeleitet.</div>
+        </div>
+
+        <div class="field" data-req>
+          <label>titel <span class="req">*</span></label>
+          <input type="text" name="titel" placeholder="Titel des Werks / Beitrags">
+        </div>
+
+        <div class="field">
+          <label>autor</label>
+          <input type="text" name="autor" placeholder="Person / Institution">
+          <div class="hint">Mehrere mit <code> / </code> trennen.</div>
+        </div>
+
+        <div class="field">
+          <label>via</label>
+          <input type="text" name="via" placeholder="z. B. HBS Working Paper No. 25-023">
+        </div>
+
+        <div class="field">
+          <label>datum</label>
+          <div class="date-row">
+            <input type="text" name="datum" placeholder="2026-07-01 oder Freitext">
+            <button type="button" class="dp-btn" title="Datum aus Kalender wählen" aria-label="Datum aus Kalender wählen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg></button>
+            <input type="date" class="dp-native" tabindex="-1" aria-hidden="true">
+          </div>
+          <div class="hint">ISO (JJJJ-MM-TT) &rarr; TT.MM.JJJJ mit <code>&lt;time&gt;</code>. Kalender füllt ISO ein; Freitext bleibt möglich.</div>
+        </div>
+
+        <div class="field">
+          <label>typ</label>
+          <select name="typ">
+            <option value="">— (kein Icon)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>doi</label>
+          <input type="text" name="doi" placeholder="10.2139/ssrn.5255039">
+          <div class="hint">Verlinkt nach doi.org, immer letztes Element der Meta-Zeile.</div>
+        </div>
+
+        <fieldset>
+          <legend>paywall</legend>
+          <div class="pw">
+            <label><input type="checkbox" name="paywall"> hinter Paywall (Schloss-Icon)</label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label>abgerufen</label>
+          <div class="date-row">
+            <input type="text" name="abgerufen" placeholder="2026-07-08 oder Freitext">
+            <button type="button" class="dp-btn" title="Datum aus Kalender wählen" aria-label="Datum aus Kalender wählen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg></button>
+            <input type="date" class="dp-native" tabindex="-1" aria-hidden="true">
+          </div>
+          <div class="hint">Standard: heute. Tooltip auf dem Datum + verstecktes <code>&lt;time&gt;</code> im Quelltext.</div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ── PREVIEW ──────────────────────────────────────── -->
+    <section>
+      <div class="pv-toolbar">
+        <h2 style="margin:0">Vorschau</h2>
+        <label><input type="checkbox" id="darkToggle"> Dark Mode</label>
+      </div>
+      <div class="pv-context" id="pvContext">Fußnoten-Kontext</div>
+      <div class="preview-surface" id="surface"><!-- gefüllt per JS --></div>
+    </section>
+
+    <!-- ── CODE ─────────────────────────────────────────── -->
+    <section>
+      <h2>Shortcode</h2>
+      <textarea id="code" readonly spellcheck="false"></textarea>
+      <button type="button" class="btn" id="copyBtn">Kopieren</button>
+      <div class="warn" id="warn"></div>
+    </section>
+  </div>
+
+<script src="builder.js"></script>
+</body>
+</html>
