@@ -107,3 +107,8 @@ function extractMetadata(doc, pageUrl) {
 // Als Background-Skript global; beim Content-Injection ebenfalls global im
 // isolierten World. (Kein module.exports — läuft in Browserkontexten.)
 if (typeof globalThis !== 'undefined') globalThis.extractMetadata = extractMetadata;
+
+// WICHTIG: scripting.executeScript({files}) serialisiert den Abschlusswert des
+// Skripts zurück. Der darf nicht die Funktion sein (nicht structured-clonable
+// → "non-structured-clonable data"). Daher endet die Datei bewusst auf true.
+true;
